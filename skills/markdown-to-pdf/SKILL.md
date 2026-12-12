@@ -14,13 +14,13 @@ Convert one or more Markdown files into styled PDFs using [WeasyPrint](https://w
 
 ## How to use
 
-Run the conversion script via `uv run`:
+Run the conversion script through uv, in two steps on one line:
 
 ```bash
-uv run "${SKILL_DIR}/scripts/convert.py" <files...> [-o output_dir] [--css custom.css]
+PY=$(env -u VIRTUAL_ENV -u CONDA_PREFIX uv python find --system --directory "${CLAUDE_SKILL_DIR}" ">=3.11") && env -u VIRTUAL_ENV -u CONDA_PREFIX uv run --python "$PY" "${CLAUDE_SKILL_DIR}/scripts/convert.py" <files...> [-o output_dir] [--css custom.css]
 ```
 
-`${SKILL_DIR}` is the directory containing this `SKILL.md`. The script resolves `assets/style.css` relative to its own location, so it works at any path. Its dependencies (`markdown`, `weasyprint`) are declared in the inline script metadata at the top of `convert.py`; `uv run` reads that block and installs them.
+`${CLAUDE_SKILL_DIR}` is the directory containing this `SKILL.md`. The first step picks a system Python 3.11 or later from that directory, so a `.venv` in the session's directory is never run. The script resolves `assets/style.css` relative to its own location, so it works at any path. Its dependencies (`markdown`, `weasyprint`) are declared in the inline script metadata at the top of `convert.py`; `uv run` reads that block and installs them.
 
 ## Steps
 
@@ -28,7 +28,7 @@ uv run "${SKILL_DIR}/scripts/convert.py" <files...> [-o output_dir] [--css custo
 2. Run the conversion:
 
    ```bash
-   uv run <skill-dir>/scripts/convert.py file1.md file2.md
+   PY=$(env -u VIRTUAL_ENV -u CONDA_PREFIX uv python find --system --directory "${CLAUDE_SKILL_DIR}" ">=3.11") && env -u VIRTUAL_ENV -u CONDA_PREFIX uv run --python "$PY" "${CLAUDE_SKILL_DIR}/scripts/convert.py" file1.md file2.md
    ```
 
    - Use `-o <dir>` to place PDFs in a specific output directory.
@@ -75,6 +75,7 @@ Per file:
 | Error | Action |
 |-------|--------|
 | No `.md` files matched | List directory contents and ask user |
-| WeasyPrint missing | `uv run convert.py` installs it from the script's inline metadata; if it was started as `python3 convert.py`, rerun it with `uv run` |
+| WeasyPrint missing | The two-step command above installs it from the script's inline metadata; if it was started as `python3 convert.py`, rerun it with that command |
+| `No interpreter found for Python >=3.11` | No Python 3.11 or later is installed, and the two-step command does not download one. Run `uv python install 3.13`, then rerun the command |
 | `--css` file not found | Surface the missing path; do not fall back silently |
 | `refused to load <url>` | The document references a scheme other than `https`/`data`. Tell the user which URL; rerun with `--allow-scheme <scheme>` only if they trust the document |
