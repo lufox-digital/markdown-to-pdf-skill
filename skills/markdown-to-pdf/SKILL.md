@@ -76,5 +76,6 @@ Per file:
 |-------|--------|
 | No `.md` files matched | List directory contents and ask user |
 | WeasyPrint missing | The two-step command above installs it from the script's inline metadata; if it was started as `python3 convert.py`, rerun it with that command |
+| `No interpreter found for Python >=3.11` | No Python 3.11 or later is installed, and the two-step command does not download one. Run `uv python install 3.13`, then rerun the command |
 | `--css` file not found | Surface the missing path; do not fall back silently |
 | `refused to load <url>` | The document references a scheme other than `https`/`data`. Tell the user which URL; rerun with `--allow-scheme <scheme>` only if they trust the document |
