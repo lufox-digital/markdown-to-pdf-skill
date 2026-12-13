@@ -21,3 +21,5 @@ intentional-drift:
     reason: shellcheck-severity style, stricter than the template default
   - path: .github/workflows/release.yml
     reason: keeps the workflow_dispatch trigger for re-running a release
+  - path: .github/workflows/tests.yml
+    reason: smoke-test.yml runs tests/convert.sh after installing the renderer it needs
