@@ -178,6 +178,52 @@ printf '# Inline\n\n<img src="%s">\n' "$PIXEL" > "$WORK/data-img.md"
 out=$(run_convert data-img.md)
 check "a data: image is allowed by default" 0 "$?"
 
+# A font from --css. The font is made here, so its name can come from nowhere else.
+cat > "$WORK/font.py" <<'EOF'
+import base64, sys
+from fontTools.fontBuilder import FontBuilder
+from fontTools.pens.ttGlyphPen import TTGlyphPen
+pen = TTGlyphPen(None)
+pen.moveTo((100, 0)); pen.lineTo((100, 700)); pen.lineTo((500, 700)); pen.lineTo((500, 0)); pen.closePath()
+box = pen.glyph()
+order = [".notdef", "space", "A"]
+font = FontBuilder(1000, isTTF=True)
+font.setupGlyphOrder(order)
+font.setupCharacterMap({32: "space", 65: "A"})
+font.setupGlyf({".notdef": box, "space": TTGlyphPen(None).glyph(), "A": box})
+font.setupHorizontalMetrics({name: (600, 0) for name in order})
+font.setupHorizontalHeader(ascent=800, descent=-200)
+font.setupNameTable({"familyName": "Smoketest", "styleName": "Regular"})
+font.setupOS2(sTypoAscender=800, usWinAscent=800, usWinDescent=200)
+font.setupPost()
+font.save(sys.argv[1])
+data = base64.b64encode(open(sys.argv[1], "rb").read()).decode()
+rule = '@font-face { font-family: "Smoketest"; src: url("%s"); }\nbody { font-family: "Smoketest"; }\n'
+open(sys.argv[2], "w").write(rule % ("data:font/ttf;base64," + data))
+open(sys.argv[3], "w").write(rule % sys.argv[4])
+EOF
+cat > "$WORK/fonts-in-pdf.py" <<'EOF'
+import re, sys, zlib
+pdf = open(sys.argv[1], "rb").read()
+parts = [pdf]
+for match in re.finditer(rb"stream\r?\n(.*?)\r?\nendstream", pdf, re.S):
+    try:
+        parts.append(zlib.decompress(match.group(1)))
+    except zlib.error:
+        pass
+print(*sorted({n.decode() for p in parts for n in re.findall(rb"/BaseFont\s*/(?:[A-Z]{6}\+)?([^\s/>]+)", p)}))
+EOF
+(cd "$WORK" && uv run --no-project --with fonttools python font.py font.ttf font.css http-font.css "$BASE/font.ttf")
+check "the test font is made" 0 "$?"
+printf 'A A A\n' > "$WORK/font.md"
+out=$(run_convert font.md --css "$WORK/font.css")
+check "a font from --css: exits 0" 0 "$?"
+check "a font from --css is the only font in the PDF" "Smoketest" \
+    "$(python3 "$WORK/fonts-in-pdf.py" "$WORK/font.pdf")"
+: > "$WORK/requests.log"
+refused "an http font in --css" font.md "$BASE/font.ttf" --css "$WORK/http-font.css"
+check "an http font in --css: no request reaches the server" "" "$(cat "$WORK/requests.log")"
+
 : > "$WORK/requests.log"
 out=$(run_convert http-img.md --allow-scheme http)
 check "--allow-scheme http permits the http image" 0 "$?"

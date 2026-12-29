@@ -59,6 +59,7 @@ Use the organisation's branding (a stylesheet from a branding skill, a style gui
 ## Known pitfalls
 
 - **Bullet list right after a lead-in line, no blank line between them:** `python-markdown` (unlike CommonMark) starts a list only when a blank line precedes it. `Intro:\n- item` renders as literal `- item` text, not a `<ul>` — silently. Always leave a blank line between a lead-in sentence and its list.
+- **Nested list with two or three spaces:** `python-markdown` nests an item only from four spaces on. With fewer spaces the inner items join the outer list, so the numbers of a numbered list change. Indent nested items with four spaces.
 - **Such rendering bugs raise no error and don't affect the exit code.** Before calling a conversion done, render the first page to a PNG (`pymupdf`/`fitz`: `page.get_pixmap(dpi=150).save(...)`) and inspect it — don't trust `✓ converted ... (N KB)` alone.
 
 ## Output format

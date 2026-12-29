@@ -24,6 +24,7 @@ from urllib.parse import urlsplit
 
 import markdown
 from weasyprint import CSS, HTML
+from weasyprint.text.fonts import FontConfiguration
 from weasyprint.urls import FatalURLFetchingError, URLFetcher
 
 SKILL_DIR = Path(__file__).resolve().parent.parent
@@ -135,10 +136,14 @@ def convert(
         # usual mode (0666 minus the umask).
         tmp = dst.with_name(f".{dst.name}.{uuid.uuid4().hex}.partial")
         fetcher.refused.clear()
+        # WeasyPrint ignores the @font-face rules of a stylesheet unless the
+        # stylesheet and the rendering share one font configuration.
+        fonts = FontConfiguration()
         try:
             HTML(string=html_doc, url_fetcher=fetcher).write_pdf(
                 target=str(tmp),
-                stylesheets=[CSS(string=css, url_fetcher=fetcher)],
+                stylesheets=[CSS(string=css, url_fetcher=fetcher, font_config=fonts)],
+                font_config=fonts,
             )
         except FatalURLFetchingError as exc:
             tmp.unlink(missing_ok=True)
