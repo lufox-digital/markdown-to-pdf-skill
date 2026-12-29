@@ -12,4 +12,4 @@ python-version = "3.11"
 
 [analysis]
 # Third-party modules of convert.py, not installed where the type check runs.
-allowed-unresolved-imports = ["markdown", "weasyprint", "weasyprint.urls"]
+allowed-unresolved-imports = ["markdown", "weasyprint", "weasyprint.text.fonts", "weasyprint.urls"]
